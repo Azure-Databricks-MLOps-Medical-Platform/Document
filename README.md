@@ -4,6 +4,15 @@
 > **Period:** 2025.12.12 – 2025.12.24 | **Organization:** Microsoft Academy
 
 ---
+## 👥 Team
+
+| 이름 | 이메일 |
+|---|---|
+| 김태진 | xgy013@gmail.com |
+| 이사빈 | kapitalismho@gmail.com |
+| 김도현 | woomee0@gmail.com |
+
+---
 
 ## 🏗️ Repository Structure
 
@@ -119,11 +128,3 @@ graph LR
 > 상세 가이드: [DocumentStandardization.md](./DocumentStandardization.md)
 
 ---
-
-## 👥 Team
-
-| 이름 | 이메일 |
-|---|---|
-| 김태진 | xgy013@gmail.com |
-| 이사빈 | kapitalismho@gmail.com |
-| 김도현 | woomee0@gmail.com |
