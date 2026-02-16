@@ -69,13 +69,6 @@ Document/
 3. `02_experiment_validation/evaluation_report.md`
 4. `02_experiment_validation/databricks_mlflow_pipeline_exec_log.md`
 
-### 포트폴리오 검토자
-1. `03_portfolio/portfolio_unified.md`
-2. `03_portfolio/project_proposal.md`
-3. `03_portfolio/portfolio_databricks_only.md`
-4. `03_portfolio/portfolio_draft.md`
-5. `03_portfolio/portfolio_unification_recommendation.md`
-
 ---
 
 ## 5. Source of Truth
