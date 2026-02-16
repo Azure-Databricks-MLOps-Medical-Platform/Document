@@ -76,19 +76,19 @@ graph LR
 |---|---|
 | **ID** | FR-05 |
 | **우선순위** | 🟡 Should |
-| **설명** | Gold Layer 데이터를 기반으로 멀티모달 AI 모델이 환자 상태 분석 및 진료 가이드 생성 |
-| **AI 모델** | GMAI-VL, BioMedCLIP, OpenAI API |
-| **출력** | `analysis_report` (Databricks Unity Catalog `dmd_ai.openai_results` 테이블) |
-| **관련 컴포넌트** | `dmd-dashboard` > `databricksService.ts` > `fetchAiAnalysis()` |
+| **설명** | Gold Layer 데이터를 기반으로 멀티모달 모델과 Azure OpenAI가 환자 상태를 분석하고 SOAP 노트를 생성 |
+| **AI 모델** | GMAI-VL, BioMedCLIP, Azure OpenAI API (`gpt-51-deploy`) |
+| **출력** | `soap_note` (Databricks Unity Catalog `P2T2.ai_results.openai_soap_notes`) |
+| **관련 컴포넌트** | `Databricks/model/04_ai_inference/40_OpenAI_Clinical_Inference.ipynb` |
 
-### FR-06. SOAP 노트 자동 생성
+### FR-06. LLM-as-a-Judge 평가 및 보정 요약
 
 | 항목 | 상세 |
 |---|---|
 | **ID** | FR-06 |
 | **우선순위** | 🟡 Should |
-| **설명** | Gemini API를 활용하여 환자 바이탈 데이터 기반 SOAP(Subjective/Objective/Assessment/Plan) 노트 자동 생성 |
-| **관련 컴포넌트** | `dmd-dashboard` > `geminiService.ts` > `generateSOAPNote()` |
+| **설명** | 생성된 SOAP 노트를 LLM-as-a-Judge로 평가하고, 점수가 낮은 결과는 보정 요약을 생성하여 임상 품질을 개선 |
+| **관련 컴포넌트** | `Databricks/model/05_judge/60_LLM_Judge_Pipeline.ipynb`, `Databricks/model/05_judge/61_Correction_Summary.ipynb` |
 
 ### FR-07. 응급실 대시보드
 
@@ -99,17 +99,6 @@ graph LR
 | **설명** | 이송된 환자의 바이탈, AI 분석 결과, 이력 차트를 통합 표시하는 병원측 대시보드 |
 | **뷰 모드** | Paramedic View (구급대원), Hospital View (응급실) |
 | **관련 컴포넌트** | `dmd-dashboard` > `ParamedicView.tsx`, `HospitalView.tsx` |
-
-### FR-08. A/B 테스트 로깅
-
-| 항목 | 상세 |
-|---|---|
-| **ID** | FR-08 |
-| **우선순위** | 🔵 Could |
-| **설명** | 사용자를 A/B 그룹으로 분류, 진료 소요 시간을 Databricks `ab_test_logs` 테이블에 기록 |
-| **관련 컴포넌트** | `dmd-dashboard` > `databricksService.ts` > `logAbTestResult()` |
-
-
 
 ---
 
@@ -129,9 +118,21 @@ graph LR
 | 데이터 유형 | 포맷 | 목적지 |
 |---|---|---|
 | 정제된 바이탈 로그 | Delta Lake | Azure Databricks Gold Layer |
-| AI 분석 보고서 | Text (SQL) | `dmd_ai.openai_results` 테이블 |
-| SOAP 노트 | Text | Gemini 실시간 생성 |
-| A/B 테스트 결과 | JSON | `dmd_ai.ab_test_logs` 테이블 / localStorage |
+| SOAP 노트 | Text | `P2T2.ai_results.openai_soap_notes` 테이블 |
+| Judge 평가 결과 | JSON(String) | `P2T2.ai_results.judge_evaluation` 테이블 |
+| 보정 요약 | Text + confidence | `P2T2.ai_results.correction_summary` 테이블 |
+
+---
+
+## 4. 비기능 요구사항 (Non-Functional Requirements)
+
+| ID | 항목 | 요구사항 | 검증 기준 |
+|---|---|---|---|
+| NFR-01 | 성능 | 텔레메트리 수집 주기 1.5초 유지, 요청 처리 지연 2초 이내 목표 | 부하 테스트 로그, 클라이언트 타이머 측정 |
+| NFR-02 | 가용성 | 외부 연동 실패 시에도 대시보드 기본 기능 유지 | 장애 주입 테스트 시 UI 기능 지속 여부 |
+| NFR-03 | 신뢰성 | 데이터 적재 실패 시 재시도 또는 로컬 백업 경로 보장 | 실패 시나리오에서 로그/백업 생성 확인 |
+| NFR-04 | 보안 | API 키·토큰은 클라이언트 코드에 저장하지 않고 서버/비밀 저장소에서 관리 | 코드 스캔 및 시크릿 관리 정책 점검 |
+| NFR-05 | 추적성 | 요구사항-설계-구현 간 양방향 추적 링크 유지 | RTM 정합성 점검 |
 
 ---
 
@@ -143,9 +144,8 @@ graph LR
 | FR-02 | 2.1 Arch (Input Layer) | `useHospitalTransfer.ts` | UI 시나리오 |
 | FR-03 | 2.3 Seq (Transfer Flow) | `HospitalTransferPanel.tsx` | UI 시나리오 |
 | FR-04 | 2.1 Arch (Process Layer) | Databricks Notebooks | Delta Lake 확인 |
-| FR-05 | 2.1 Arch (AI Layer) | `databricksService.ts` | SQL 결과 확인 |
-| FR-06 | 2.3 Seq (SOAP Flow) | `geminiService.ts` | SOAP 출력 확인 |
+| FR-05 | 2.1 Arch (AI Layer) | `40_OpenAI_Clinical_Inference.ipynb` | `P2T2.ai_results.openai_soap_notes` 확인 |
+| FR-06 | 2.3 Seq (Judge Flow) | `60_LLM_Judge_Pipeline.ipynb`, `61_Correction_Summary.ipynb` | `judge_evaluation`/`correction_summary` 확인 |
 | FR-07 | 2.1 Arch (Output Layer) | `ParamedicView.tsx`, `HospitalView.tsx` | 화면 검증 |
-| FR-08 | 2.3 Seq (A/B Flow) | `databricksService.ts` | DB/localStorage 확인 |
 
 ---

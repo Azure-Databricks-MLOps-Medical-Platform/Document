@@ -42,7 +42,7 @@
 | Azure Synapse Analytics | $1.20/100 DWU/시간 × 100 DWU × 720시간 = **$864** (Dedicated) | 고성능 쿼리. Serverless 저비용 |
 | Power BI Embedded | $1/시간 × 720 = **$720** (A1 capacity) | 대시보드. 무료 버전 |
 | Azure SignalR Service | $0.60/1M 메시지 × 1M = **$0.6** | 저비용 알림 |
-| Azure App Service / Front Door | $55 + $0.08/GB × 100GB = **$63** | 트래픽 관리. 무료 |
+| Azure Front Door (옵션) | $0.08/GB × 100GB = **약 $8** | 전역 라우팅/가속. 사용량 기반 |
 | Azure Health Data Services | $0.50/GB × 10GB + ops $10 = **$15** | 영상 처리. 최소 |
 | **총 비용 추정** | **약 $5,000 ~ $6,000 (변동 가능)** | 사용량 기반. 프로토타입에 최적 |
 
@@ -165,10 +165,10 @@
 <td>실제/프로젝트: 저비용 알림</td>
 </tr>
 <tr style="background-color: #1e3a5f; color: #93c5fd;">
-<td><b>Azure App Service / Front Door ✅</b></td>
-<td>$55 + $0.08/GB × 100GB = <b>$63</b></td>
-<td><b>$0</b> (Free tier App Service)</td>
-<td>실제: 트래픽 관리. 프로젝트: 무료</td>
+<td><b>Azure Front Door (옵션)</b></td>
+<td>$0.08/GB × 100GB = <b>약 $8</b></td>
+<td><b>$0 ~ $5</b> (소량 트래픽)</td>
+<td>실제: 글로벌 라우팅/가속. 프로젝트: 선택 적용</td>
 </tr>
 <tr>
 <td>Azure Health Data Services</td>

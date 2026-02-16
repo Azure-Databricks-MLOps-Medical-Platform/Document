@@ -1,4 +1,4 @@
-# 📋 프로젝트 표준 문서화 가이드
+﻿# 📋 프로젝트 표준 문서화 가이드
 
 > **프로젝트:** Azure-Databricks Unified Data Hub: Powering Real-time Clinical Insights for Emergency Care  
 > **기간:** 2025.12.12 - 2025.12.24  
@@ -47,22 +47,24 @@ graph LR
 
 | 우선순위 | Phase | 산출물 | 파일명 | 상태 |
 |:---:|---|---|---|:---:|
-|  1 | Phase 1 | 요구사항 정의서 (SRS) | `1.Planning_Requirements/요구사항정의서(SRS).md` | ✅ |
-|  2 | Phase 1 | 서비스 기획서 (Service Blueprint) | `1.Planning_Requirements/서비스기획서(SB).md` | ✅ |
-|  3 | Phase 2 | 아키텍처 구성도 | `2.System_Design/아키텍처구성도(Architecture).md` | ✅ |
-|  4 | Phase 2 | 시퀀스 다이어그램 | `2.System_Design/시퀀스다이어그램(Sequence).md` | ✅ |
-|  5 | Phase 3 | 연동 규격서 | `3.Interface/연동규격서(IntegrationSpec).md` | ✅ |
+|  1 | Phase 1 | 요구사항 정의서 (SRS) | `01_design_documents/02_requirements_planning/requirements_srs.md` | ✅ |
+|  2 | Phase 1 | 서비스 기획서 (Service Blueprint) | `01_design_documents/02_requirements_planning/service_blueprint.md` | ✅ |
+|  3 | Phase 2 | 아키텍처 구성도 | `01_design_documents/03_system_design/architecture_diagram.md` | ✅ |
+|  4 | Phase 2 | 시퀀스 다이어그램 | `01_design_documents/03_system_design/sequence_diagram.md` | ✅ |
+|  5 | Phase 3 | 연동 규격서 | `01_design_documents/04_interface_design/integration_spec.md` | ✅ |
 
 ---
 
 ## 📌 문서 명명 규칙
 
 ```
-Phase{N}_{문서명}.md
+{PhaseFolder}/{문서파일명}.md
 ```
 
-- **Phase 번호**: 1, 2, 3
-- **문서명**: 영문 PascalCase (예: `ServiceBlueprint`, `SequenceDiagram`)
+- **카테고리 폴더 규칙**: `NN_lower_snake_case` (예: `01_design_documents`, `02_experiment_validation`, `03_portfolio`)
+- **설계 하위 폴더 규칙**: `NN_lower_snake_case` (예: `01_governance_overview`, `02_requirements_planning`, `03_system_design`)
+- **문서 파일 규칙**: `lower_snake_case.md` (예: `requirements_srs.md`, `integration_spec.md`)
+- **표기 규칙**: 문서 내부 경로/링크는 실제 파일명과 대소문자까지 동일하게 유지 (`infra.md` 등)
 - **버전 관리**: Git 기반, 문서 내 `Last Updated` 필드 관리
 
 ---
@@ -96,3 +98,4 @@ Phase{N}_{문서명}.md
 | 3.1 | **연동 규격서** | 시스템 간 인터페이스 상세 스펙 정의 | API 엔드포인트, 데이터 포맷, 인증 방식, 에러 코드 |
 
 ---
+

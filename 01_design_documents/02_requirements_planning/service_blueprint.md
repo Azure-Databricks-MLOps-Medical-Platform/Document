@@ -91,8 +91,7 @@ sequenceDiagram
 | 2 | Paramedic View | 신원 확인 방법 선택 | 신분증/보호자/기타 인증 상태 표시 |
 | 3 | Paramedic View | 병원 선택 및 이송 요청 | 응급실 회신 수신 (2~3초 시뮬레이션) |
 | 4 | → Hospital View | 이송 버튼 클릭 | View 전환 (800ms 트랜지션) |
-| 5 | Hospital View | AI 분석 탭 열기 | Databricks 조회 → 분석 리포트 표시 |
-| 6 | Hospital View | 처치 수행 | A/B 테스트 타이머 기록 |
+| 5 | Hospital View | AI 분석 탭 열기 | 연동 API 조회 → 분석 리포트 표시 |
 
 ---
 
@@ -138,8 +137,8 @@ sequenceDiagram
 ├──────────────────────────┼─────────────────────────────┤
 │  Chart Widgets           │ AI Analysis Tab             │
 │  • BP History            │ • Databricks 쿼리 결과      │
-│  • Blood Sugar           │ • SOAP Note (Gemini)        │
-│  • Cholesterol           │ • AI Summary (Group B)      │
+│  • Blood Sugar           │ • SOAP Note (Azure OpenAI)  │
+│  • Cholesterol           │ • Judge Correction Summary   │
 ├──────────────────────────┼─────────────────────────────┤
 │  Treatment Options       │ Medical Imaging             │
 │  • 처치 목록 (Lock/Unlock)│ • CT / MRI 이미지          │
@@ -169,6 +168,7 @@ graph TB
 
     subgraph SERVER["Backend"]
         TEL["Express Telemetry Server<br/>Port: 5174"]
+        API["Integration API (BFF, 선택)<br/>Port: 8080"]
     end
 
     subgraph AZURE["Azure Cloud"]
@@ -178,8 +178,8 @@ graph TB
     end
 
     subgraph AI["AI Services"]
-        OAI["OpenAI API"]
-        GEM["Gemini API"]
+        OAI["Azure OpenAI API"]
+        JUDGE["LLM-as-a-Judge"]
     end
 
     AMB -->|"POST /telemetry<br/>JSON"| TEL
@@ -189,24 +189,15 @@ graph TB
     ADLS --> DB
 
     DB -->|"Gold Layer"| OAI
-    OAI -->|"analysis_report"| DB
+    OAI -->|"SOAP Notes"| DB
+    DB -->|"Judge Input"| JUDGE
+    JUDGE -->|"Evaluation/Summary"| DB
 
-    ERD -->|"SQL Execution API<br/>(CORS Proxy)"| DB
-    ERD -->|"generateContent"| GEM
+    ERD -->|"POST /api/ai/*"| API
+    API -->|"SQL Execution API"| DB
 
     style AZURE fill:#e0f2fe,stroke:#0284c7
     style AI fill:#fce7f3,stroke:#db2777
 ```
-
----
-
-## 6. A/B 테스트 설계
-
-| 항목 | Group A (대조군) | Group B (실험군) |
-|---|---|---|
-| **UI** | 기본 환자 정보 + 바이탈 | 기본 정보 + AI Summary JSON |
-| **AI 기능** | `fetchAiAnalysis()` | `fetchAiAnalysis()` + `fetchAiSummary()` |
-| **측정 지표** | 진료 소요 시간 (duration) | 진료 소요 시간 (duration) |
-| **기록** | `dmd_ai.ab_test_logs` + localStorage | `dmd_ai.ab_test_logs` + localStorage |
 
 ---

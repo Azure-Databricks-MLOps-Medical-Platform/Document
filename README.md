@@ -1,10 +1,22 @@
-# 📋 Azure-Databricks Unified Data Hub — Project Documentation
+﻿# Azure-Databricks Unified Data Hub — Documentation
 
-> **Powering Real-time Clinical Insights for Emergency Care**  
-> **Period:** 2025.12.12 – 2025.12.24 | **Organization:** Microsoft Academy
+> Powering Real-time Clinical Insights for Emergency Care  
+> **Period:** 2025.12.12 - 2025.12.24 | **Organization:** Microsoft Academy  
+> **Last Updated:** 2026-02-16
 
 ---
-## 👥 Team
+
+## 1. 문서 목적
+
+이 README는 `Document` 폴더의 인덱스이자 운영 기준 문서입니다.
+
+- 문서 카테고리와 읽기 순서를 안내
+- 구현 근거(Source of Truth)와 확장 항목을 구분
+- 핵심 산출물 링크를 한 곳에서 제공
+
+---
+
+## 2. Team
 
 | 이름 | 이메일 |
 |---|---|
@@ -14,117 +26,148 @@
 
 ---
 
-## 🏗️ Repository Structure
+## 3. Document Map
 
-```
+```text
 Document/
-├── 1.Planning_Requirements/          # Phase 1: 기획 및 요구사항
-│   ├── 요구사항정의서(SRS).md          #   기능/비기능 요구사항 정의 (FR-01~08)
-│   └── 서비스기획서(SB).md             #   유저 시나리오, 화면 구성, 데이터 흐름
-│
-├── 2.System_Design/                   # Phase 2: 시스템 설계
-│   ├── 아키텍처구성도(Architecture).md  #   7-Layer 시스템 아키텍처, Medallion Architecture
-│   └── 시퀀스다이어그램(Sequence).md    #   바이탈 수집 → AI 추론 → 진료 가이드 시퀀스
-│
-├── 3.Interface/                       # Phase 3: 인터페이스 규격
-│   └── 연동규격서(IntegrationSpec).md   #   IF-01~07 API 상세 규격, 데이터 타입 매핑
-│
-├── 4. Reference_Material/             # 참고 자료
-│   ├── AI_Model_Overview.md           #   GMAI-VL, BioMedCLIP, LlaVa-Med 기술 사양
-│   ├── Infra.md                       #   Azure 인프라 구성 및 비용 분석
-│   └── SyncData.md                    #   참고 데이터셋 및 의료 표준 가이드
-│
-├── DocumentStandardization.md         # 문서화 표준 가이드 (명명 규칙, 3원칙)
-└── ProjectProposal.md                 # 프로젝트 제안서 (전체 개요)
+├── 01_design_documents/                 # 설계문서 (레퍼런스자료, 설계도)
+│   ├── 01_governance_overview/
+│   │   └── document_standardization.md
+│   ├── 02_requirements_planning/
+│   │   ├── requirements_srs.md
+│   │   └── service_blueprint.md
+│   ├── 03_system_design/
+│   │   ├── architecture_diagram.md
+│   │   └── sequence_diagram.md
+│   ├── 04_interface_design/
+│   │   └── integration_spec.md
+│   └── 05_reference_materials/
+│       ├── ai_model_overview.md
+│       ├── infra.md
+│       └── sync_data.md
+├── 02_experiment_validation/            # 실험/검증 문서
+│   ├── evaluation_report.md
+│   └── databricks_mlflow_pipeline_exec_log.md
+
+
 ```
 
 ---
 
-## 🔗 Related Repositories
+## 4. 권장 읽기 순서
+
+### 신규 개발자
+1. `01_design_documents/01_governance_overview/document_standardization.md`
+2. `01_design_documents/02_requirements_planning/requirements_srs.md`
+3. `01_design_documents/03_system_design/architecture_diagram.md`
+4. `01_design_documents/03_system_design/sequence_diagram.md`
+5. `01_design_documents/04_interface_design/integration_spec.md`
+
+### 리뷰/평가자
+1. `01_design_documents/02_requirements_planning/requirements_srs.md`
+2. `01_design_documents/04_interface_design/integration_spec.md`
+3. `02_experiment_validation/evaluation_report.md`
+4. `02_experiment_validation/databricks_mlflow_pipeline_exec_log.md`
+
+### 포트폴리오 검토자
+1. `03_portfolio/portfolio_unified.md`
+2. `03_portfolio/project_proposal.md`
+3. `03_portfolio/portfolio_databricks_only.md`
+4. `03_portfolio/portfolio_draft.md`
+5. `03_portfolio/portfolio_unification_recommendation.md`
+
+---
+
+## 5. Source of Truth
+
+| 구분 | 기준 위치 | 설명 |
+|---|---|---|
+| 구현 코드/파이프라인 | `Databricks/` | 실제 실행 로직 및 노트북 |
+| 설계/규격 | `Document/01_design_documents/` | 요구사항, 설계도, 연동 규격 |
+| 검증 근거 | `Document/02_experiment_validation/` | 평가 보고서 및 실행 로그 |
+| 대외 전달물 | `Document/03_portfolio/` | 제안서 및 포트폴리오 문서 |
+
+---
+
+## 6. 구현 범위 vs 확장 범위
+
+| 항목 | 상태 | 근거 |
+|---|---|---|
+| Medallion 파이프라인 (Bronze/Silver/Gold) | 구현 완료 | `Databricks/model/03_pipeline/` |
+| Azure OpenAI SOAP 배치 생성 | 구현 완료 | `Databricks/model/04_ai_inference/40_OpenAI_Clinical_Inference.ipynb` |
+| LLM-as-a-Judge 평가/보정 요약 | 구현 완료 | `Databricks/model/05_judge/` |
+| ER Dashboard BFF 경유 온디맨드 SOAP API | 운영 확장 항목 | `01_design_documents/04_interface_design/integration_spec.md` IF-06 |
+| 운영 보안/권한 강화(실서비스) | 운영 확장 항목 | `01_design_documents/05_reference_materials/infra.md` |
+
+---
+
+## 7. 핵심 문서 링크
+
+| 카테고리 | 문서 | 목적 |
+|---|---|---|
+| 문서 기준 | `01_design_documents/01_governance_overview/document_standardization.md` | 문서 품질/명명 규칙 |
+| 요구사항 | `01_design_documents/02_requirements_planning/requirements_srs.md` | 기능/비기능 요구사항 |
+| 서비스 기획 | `01_design_documents/02_requirements_planning/service_blueprint.md` | 사용자 흐름/화면 설계 |
+| 구조 설계 | `01_design_documents/03_system_design/architecture_diagram.md` | 전체 아키텍처 |
+| 시퀀스 설계 | `01_design_documents/03_system_design/sequence_diagram.md` | E2E 흐름 |
+| 연동 규격 | `01_design_documents/04_interface_design/integration_spec.md` | IF-01 ~ IF-06 인터페이스 |
+| 기술 근거 | `01_design_documents/05_reference_materials/ai_model_overview.md` | AI 모델/파이프라인 요약 |
+| 검증 보고 | `02_experiment_validation/evaluation_report.md` | 성능/통계 해석 |
+| 실행 로그 | `02_experiment_validation/databricks_mlflow_pipeline_exec_log.md` | 실행 이력/재현 근거 |
+| 포트폴리오 | `03_portfolio/portfolio_databricks_only.md` | 발표/면접용 요약 |
+| 통합 가이드 | `03_portfolio/portfolio_unification_recommendation.md` | 1문서 병합 기준/템플릿 |
+| 통합본 | `03_portfolio/portfolio_unified.md` | 제출/발표용 단일 포트폴리오 문서 |
+
+---
+
+## 8. 인터페이스 요약
+
+| ID | 인터페이스 | 설명 |
+|---|---|---|
+| IF-01 | Telemetry Data 전송 | Ambulance App -> Telemetry Server |
+| IF-02 | Telemetry Log 전송 | Ambulance App -> Telemetry Server |
+| IF-03 | Blob 적재 | Telemetry Server -> Azure Blob Storage |
+| IF-04 | SOAP 노트 조회 | ER Dashboard -> Databricks SQL |
+| IF-05 | Judge 보정 요약 조회 | ER Dashboard -> Databricks SQL |
+| IF-06 | Azure OpenAI SOAP 생성(확장) | ER Dashboard -> BFF -> Azure OpenAI |
+
+세부 규격은 `01_design_documents/04_interface_design/integration_spec.md` 참고.
+
+---
+
+## 9. System Overview
+
+```mermaid
+graph LR
+    A["Ambulance Vital Monitor"] -->|실시간 바이탈| B["Azure Cloud<br/>Blob -> ADLS Gen2"]
+    B -->|Medallion Pipeline| C["Databricks AI/ML Engine<br/>GMAI-VL · OpenAI · Judge"]
+    C -->|SOAP/Judge 결과| D["ER Dashboard"]
+```
+
+---
+
+## 10. Related Repositories
 
 | Repository | Description |
 |---|---|
 | [Ambulance-Vital-Monitor](https://github.com/Azure-Databricks-MLOps-Medical-Platform/Ambulance-Vital-Monitor) | 구급차 실시간 바이탈 모니터링 앱 (React/TypeScript) |
-| [Emergency-Room-Dashboard](https://github.com/Azure-Databricks-MLOps-Medical-Platform) | 응급실 통합 대시보드 (AI 분석, SOAP 노트) |
+| [Emergency-Room-Dashboard](https://github.com/Azure-Databricks-MLOps-Medical-Platform/Emergency-Room-Dashboard) | 응급실 통합 대시보드 |
 
 ---
 
-## 🧩 System Overview
+## 11. Documentation Standards
 
-```mermaid
-graph LR
-    A["🚑 Ambulance<br/>Vital Monitor"] -->|실시간 바이탈| B["☁️ Azure Cloud<br/>Blob → ADLS Gen2"]
-    B -->|Medallion Pipeline| C["🧠 AI/ML Engine<br/>GMAI-VL · OpenAI"]
-    C -->|진료 가이드| D["🏥 ER Dashboard"]
-```
+- 일관성(Consistency): 동일한 문서 형식/명명 규칙 사용
+- 추적성(Traceability): 요구사항 -> 설계 -> 구현 -> 검증 연결 유지
+- 재현성(Reproducibility): 로그/근거 기반으로 재현 가능해야 함
 
----
-
-## 🛠️ Key Technologies
-
-| Category | Technology | Role |
-|---|---|---|
-| **Cloud & Storage** | Azure Data Lake Storage Gen2 | 계층적 네임스페이스 기반 대용량 의료 데이터 저장소 (Delta Lake) |
-| | Azure Blob Storage (Append Blob) | 실시간 바이탈 CSV 적재 (날짜별 파티셔닝) |
-| | Azure Key Vault | API 키·토큰 등 비밀 관리 (Databricks Secret Scope 연동) |
-| | Azure App Service | 프론트엔드 호스팅 (Free Tier) |
-| **Data Processing** | Azure Databricks (Spark) | Medallion Architecture (Bronze→Silver→Gold) 파이프라인 |
-| | Delta Lake | ACID 트랜잭션 지원 테이블 포맷, 스키마 진화 |
-| | Unity Catalog | 데이터 거버넌스, 테이블 접근 제어 (`dmd_ai.*`) |
-| **AI / ML** | GMAI-VL | 550만 이미지-텍스트 페어 학습 의료 VLM (Backbone) |
-| | BioMedCLIP / LlaVa-Med | 의료 영상 Fine-tuning 및 VQA 기반 임상 추론 |
-| | OpenAI API | Gold Layer 데이터 → 진료 가이드 자동 생성 |
-| | Google Gemini API | 실시간 SOAP 노트 생성 (`gemini-3-flash-preview`) |
-| | LLM-as-a-Judge | AI 생성 결과의 임상적 신뢰도 객관적 검증 |
-| **MLOps** | MLflow | Experiment Tracking, Model Registry, CD 파이프라인 |
-| **Frontend** | React 18 + TypeScript | 구급차 모니터 / 응급실 대시보드 SPA |
-| | Vite | 번들러 및 개발 서버 (HMR) |
-| | TailwindCSS | 유틸리티 기반 반응형 UI 스타일링 |
-| | Recharts / Lucide | 바이탈 시계열 차트 및 아이콘 시스템 |
-| **Backend** | Express.js (Node.js) | 텔레메트리 서버 (:5174), JSON→CSV 변환 및 Blob 적재 |
-| **Data Engineering** | MCMC Algorithm | 국가 의료 메타데이터 기반 합성 데이터 생성 |
-| | HL7 CDA / DICOM | 표준 임상 문서 파싱 및 의료 영상 메타데이터 추출 |
-| **Collaboration** | GitHub, Teams, Notion | 버전 관리, 커뮤니케이션, 문서화 |
-
-| Category | | | |
-|---|:---:|:---:|:---:|
-| **Cloud & Storage** | [![Azure](https://img.shields.io/badge/Azure-Cloud-0078D4?logo=microsoftazure&logoColor=white)](https://azure.microsoft.com) | [![Delta Lake](https://img.shields.io/badge/Delta_Lake-3.x-00ADD8?logo=delta&logoColor=white)](https://delta.io) | [![Node.js](https://img.shields.io/badge/Node.js-Express-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org) |
-
-| **Data & AI/ML** | [![Databricks](https://img.shields.io/badge/Databricks-Spark-FF3621?logo=databricks&logoColor=white)](https://www.databricks.com) | [![MLflow](https://img.shields.io/badge/MLflow-MLOps-0194E2?logo=mlflow&logoColor=white)](https://mlflow.org) | [![OpenAI](https://img.shields.io/badge/OpenAI-API-412991?logo=openai&logoColor=white)](https://openai.com) | 
-| | [![Gemini](https://img.shields.io/badge/Gemini-3_Flash-8E75B2?logo=googlegemini&logoColor=white)](https://ai.google.dev) | [![Python](https://img.shields.io/badge/Python-MCMC-3776AB?logo=python&logoColor=white)](https://www.python.org) | |
-
-| **Frontend & Backend** | [![React](https://img.shields.io/badge/React-18.3-61DAFB?logo=react&logoColor=white)](https://react.dev) | [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org) | [![Vite](https://img.shields.io/badge/Vite-6.2-646CFF?logo=vite&logoColor=white)](https://vitejs.dev) |
-| | [![TailwindCSS](https://img.shields.io/badge/Tailwind-3.4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com) | | |
+표준 가이드: `01_design_documents/01_governance_overview/document_standardization.md`
 
 ---
 
-## 📖 Documentation Phases
+## 12. Changelog
 
-| Phase | 목표 | 산출물 |
-|---|---|---|
-| **Phase 1** | "무엇을 만들 것인가" 정의 | 요구사항 정의서, 서비스 기획서 |
-| **Phase 2** | "어떻게 만들 것인가" 설계 | 아키텍처 구성도, 시퀀스 다이어그램 |
-| **Phase 3** | "시스템 간 어떻게 연결되는가" 규격화 | 연동 규격서 (7개 인터페이스) |
-
----
-
-## 🤖 AI Models
-
-| Model | Role |
+| Date | Change |
 |---|---|
-| **GMAI-VL** | 550만 이미지-텍스트 페어 기반 의료 영상-텍스트 통합 이해 |
-| **BioMedCLIP / LlaVa-Med** | 의료 영상 Fine-tuning 및 임상 추론 |
-| **OpenAI API** | Gold Layer 데이터 기반 진료 가이드 생성 |
-| **LLM-as-a-Judge** | AI 생성 결과의 임상적 신뢰도 검증 |
-
----
-
-## 📌 Documentation Standards
-
-- **일관성 (Consistency):** 동일 템플릿 및 명명 규칙 준수
-- **추적성 (Traceability):** 요구사항 → 설계 → 구현 → 검증 양방향 추적
-- **재현성 (Reproducibility):** 문서만으로 시스템 재구축 가능
-
-> 상세 가이드: [DocumentStandardization.md](./DocumentStandardization.md)
-
----
+| 2026-02-16 | 문서 구조를 `01_design_documents` / `02_experiment_validation` / `03_portfolio`로 재분류 |
+| 2026-02-16 | README에 읽기 순서, Source of Truth, 구현/확장 범위, 핵심 문서 링크 추가 |

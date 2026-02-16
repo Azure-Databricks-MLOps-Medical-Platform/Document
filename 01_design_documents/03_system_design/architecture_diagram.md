@@ -1,4 +1,4 @@
-# 2.1 아키텍처 구성도 (Architecture Diagram)
+﻿# 2.1 아키텍처 구성도 (Architecture Diagram)
 
 > **Project:** Azure-Databricks Unified Data Hub  
 > **Version:** 1.0  
@@ -19,6 +19,7 @@ graph TB
     subgraph INGESTION["INGESTION LAYER"]
         direction TB
         TEL["Express Telemetry Server<br/>(:5174)"]
+        BFF["Integration API (BFF)<br/>(:8080)"]
     end
 
     subgraph STORAGE["STORAGE LAYER"]
@@ -49,7 +50,6 @@ graph TB
     subgraph OUTPUT["OUTPUT LAYER"]
         direction TB
         ERDB["ER Dashboard<br/>(React/TypeScript)"]
-        GEM["Gemini API<br/>(SOAP Note)"]
     end
 
     subgraph SECURITY["SECURITY LAYER"]
@@ -72,9 +72,11 @@ graph TB
     GOLD -->|"ML Model"| OAI
     OAI -->|"AI Result"| GOLD
     GMAI --> JUDGE
-    GOLD -->|"SQL Execution API"| ERDB
-    ERDB -->|"generateContent"| GEM
+    ERDB -->|"POST /api/ai/*"| BFF
+    BFF -->|"SQL Query"| GOLD
+    BFF -.->|"On-demand SOAP (확장)"| OAI
     KV -.->|"Secrets"| PROCESS
+    KV -.->|"Secrets"| INGESTION
     AAD -.->|"Auth"| OUTPUT
 
     %% Styling
@@ -104,6 +106,7 @@ graph TB
 | 컴포넌트 | 기술 | 역할 | 엔드포인트 |
 |---|---|---|---|
 | Telemetry Server | Express.js (Node.js) | JSON → CSV 변환, Blob → ADLS Gen2 적재 | `POST /telemetry`, `POST /telemetry-log` |
+| Integration API (BFF) | Express.js / Functions (권장) | ER Dashboard 요청을 중계하여 Databricks SQL 조회 및 Azure OpenAI 연동(확장) | `POST /api/ai/analysis`, `POST /api/ai/summary`, `POST /api/soap` |
 
 ### 2.3 Storage Layer
 
@@ -126,15 +129,15 @@ graph TB
 |---|---|---|---|
 | GMAI-VL | 의료 영상+텍스트 통합 이해 | Gold Layer 데이터 | 멀티모달 추론 결과 |
 | BioMedCLIP | 의료 영상 Fine-tuning | CT/MRI DICOM | 영상 해석 |
-| OpenAI API | 진료 가이드 생성 | 통합 분석 데이터 | `analysis_report` |
+| OpenAI API | SOAP 노트 생성 | 통합 분석 데이터 | `P2T2.ai_results.openai_soap_notes` |
 | LLM-as-a-Judge | 품질 검증 | AI 생성 결과 | 신뢰도 점수 |
 
 ### 2.6 Output Layer
 
 | 컴포넌트 | 기술 | 역할 |
 |---|---|---|
-| ER Dashboard | React 18 + TypeScript | 응급실 통합 대시보드 (Paramedic/Hospital View) |
-| Gemini API | Google Gemini 3 Flash | 실시간 SOAP 노트 생성 |
+| ER Dashboard | React 18 + TypeScript | 응급실 통합 대시보드 (Paramedic/Hospital View, 연동 API 경유) |
+| AI Result Tables | Unity Catalog Delta Table | SOAP/Judge/보정 요약 결과 조회 (`P2T2.ai_results.*`) |
 
 ### 2.7 Security Layer
 
@@ -169,15 +172,19 @@ TEAM06/
 │       ├── components/          # 뷰 컴포넌트 (5개)
 │       ├── services/            # 외부 서비스 연동
 │       │   ├── databricksService.ts  # Databricks SQL API
-│       │   └── geminiService.ts      # Gemini AI API
+│       │   └── aiService.ts          # Azure OpenAI / BFF 연동 (운영 확장)
 │       ├── index.tsx            # 앱 엔트리 + 시나리오 제어
 │       └── types.ts             # 타입 정의
 │
 └── Document/                    # 프로젝트 문서
-    ├── ProjectProposal.md
-    ├── Infra.md
-    ├── SyncData.md
-    └── Phase*.md                # 단계별 산출물
+    ├── 01_design_documents/
+    │   ├── 01_governance_overview/
+    │   ├── 02_requirements_planning/
+    │   ├── 03_system_design/
+    │   ├── 04_interface_design/
+    │   └── 05_reference_materials/
+    ├── 02_experiment_validation/
+    └── 03_portfolio/
 ```
 
 ### 3.2 Azure 실제 사용 리소스
@@ -187,6 +194,7 @@ TEAM06/
 | **Azure App Service** ✅ | 프론트엔드 호스팅 | $0 (Free tier) |
 | **Azure Key Vault** ✅ | 비밀 관리 | $0 |
 | **Azure Databricks** ✅ | 데이터 처리 + ML | $0 (Community Edition) |
-| **Azure App Service / Front Door** ✅ | 트래픽 관리 | $0 (Free tier) |
+| **Azure Front Door** (옵션) | 글로벌 라우팅/가속 | $0 ~ 소액 (트래픽 기반) |
 
 ---
+

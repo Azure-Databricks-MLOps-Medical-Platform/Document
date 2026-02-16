@@ -86,90 +86,62 @@ sequenceDiagram
 sequenceDiagram
     participant DR as 응급실 의료진
     participant UI as Hospital View<br/>(React)
-    participant Proxy as CORS Proxy<br/>(corsproxy.io)
+    participant API as Integration API<br/>(BFF)
     participant DB as Azure Databricks<br/>(SQL Warehouse)
-    participant UC as Unity Catalog<br/>(dmd_ai.openai_results)
+    participant UC as Unity Catalog<br/>(P2T2.ai_results.openai_soap_notes)
 
-    DR->>UI: AI 분석 탭 클릭
+    DR->>UI: SOAP 노트 탭 클릭
     UI->>UI: fetchAiAnalysis(patientId)
     
-    Note over UI,DB: SQL: SELECT analysis_report FROM dmd_ai.openai_results WHERE patient_id = '...' LIMIT 1
+    Note over UI,DB: SQL: SELECT soap_note FROM P2T2.ai_results.openai_soap_notes WHERE patient_id = '...' ORDER BY created_at DESC LIMIT 1
 
-    UI->>Proxy: POST (targetUrl 인코딩)
-    Proxy->>DB: POST /api/2.0/sql/statements<br/>Authorization: Bearer PAT<br/>{statement, warehouse_id, wait_timeout: "30s"}
+    UI->>API: POST /api/ai/analysis<br/>{patientId}
+    API->>DB: POST /api/2.0/sql/statements<br/>(Server Credential 기반)
     
     DB->>UC: SQL 실행
     UC-->>DB: result.data_array
-    DB-->>Proxy: 200 OK + JSON
-    Proxy-->>UI: analysis_report 텍스트
+    DB-->>API: 200 OK + JSON
+    API-->>UI: soap_note 텍스트
 
-    UI->>DR: AI 분석 리포트 표시
+    UI->>DR: SOAP 노트 표시
 
-    alt CORS/Proxy 오류 시
-        UI->>DR: "실제 DB 연결에 실패했습니다" 안내 메시지
+    alt API/DB 오류 시
+        UI->>DR: "AI 분석 데이터를 조회할 수 없습니다" 안내 메시지
     end
 ```
 
 ---
 
-## 4. SOAP 노트 생성 시퀀스
+## 4. Judge 보정 요약 조회 시퀀스
 
-> Gemini API를 통한 실시간 SOAP 노트 자동 생성 흐름
+> LLM-as-a-Judge 결과 기반 보정 요약을 Databricks에서 조회하는 흐름
 
 ```mermaid
 sequenceDiagram
     participant DR as 응급실 의료진
     participant UI as Hospital View
-    participant GEM as Gemini API<br/>(gemini-3-flash)
+    participant API as Integration API<br/>(BFF)
+    participant DB as Azure Databricks<br/>(SQL Warehouse)
+    participant UC as Unity Catalog<br/>(P2T2.ai_results.correction_summary)
 
-    DR->>UI: SOAP 노트 요청
-    UI->>UI: generateSOAPNote(patientData)
+    DR->>UI: AI Summary 탭 클릭
+    UI->>UI: fetchAiSummary(patientId)
 
-    alt API_KEY 존재
-        UI->>GEM: POST generateContent<br/>model: 'gemini-3-flash-preview'<br/>contents: "Generate a SOAP note..."
-        GEM-->>UI: Subjective / Objective / Assessment / Plan
-    else API_KEY 미설정
-        UI->>UI: 1500ms 후 Mock SOAP 반환
-        Note over UI: 63세 남성 시뮬레이션 데이터
-    end
+    Note over UI,DB: SQL: SELECT summary, confidence FROM P2T2.ai_results.correction_summary WHERE patient_id = '...' LIMIT 1
 
-    UI->>DR: SOAP 노트 표시<br/>(Subjective → Objective → Assessment → Plan)
+    UI->>API: POST /api/ai/summary<br/>{patientId}
+    API->>DB: POST /api/2.0/sql/statements
+    DB->>UC: SQL 실행
+    UC-->>DB: result.data_array
+    DB-->>API: 200 OK + JSON
+    API-->>UI: summary + confidence
+
+    UI->>DR: 보정 요약 표시
 ```
 
 ---
 
-## 5. A/B 테스트 기록 시퀀스
-
-> 진료 소요 시간 측정 및 Databricks 기록 흐름
-
-```mermaid
-sequenceDiagram
-    participant DR as 의료진
-    participant UI as Hospital View
-    participant DB as Databricks<br/>(dmd_ai.ab_test_logs)
-    participant LS as localStorage
-
-    Note over DR,LS: 그룹 배정: Math.random() < 0.5 ? 'A' : 'B'
-
-    DR->>UI: 처치 시작 (타이머 시작)
-    DR->>UI: 처치 완료 (타이머 중지)
-    UI->>UI: logAbTestResult(patientId, group, duration)
-
-    UI->>DB: INSERT INTO dmd_ai.ab_test_logs<br/>(patient_id, group_type, duration, created_at)
-
-    alt DB 기록 성공
-        DB-->>UI: SUCCEEDED
-        UI->>UI: console.log("DB 기록 성공")
-        UI->>LS: saveToLocalLogs(status: "SUCCESS")
-    else 네트워크 제한
-        UI->>LS: saveToLocalLogs(status: "LOCAL_ONLY")
-        Note over LS: localStorage['dmd_ab_logs']에 JSON 배열 추가
-    end
-```
-
----
-
-## 6. 전체 End-to-End 시퀀스
+## 5. 전체 End-to-End 시퀀스
 
 > 환자 발생 → 바이탈 수집 → AI 추론 → 진료 가이드 제공까지의 전체 흐름
 
@@ -182,7 +154,8 @@ sequenceDiagram
     participant BLOB as Azure Blob
     participant ADLS as ADLS Gen2
     participant DBR as Databricks
-    participant AI as OpenAI/Gemini
+    participant API as Integration API
+    participant AI as OpenAI
     participant ER as ER Dashboard
     participant DR as 응급실 의료진
 
@@ -209,16 +182,16 @@ sequenceDiagram
     rect rgb(245, 243, 255)
         Note over DBR,AI: Phase 4: AI 추론
         DBR->>AI: Gold Layer 데이터
-        AI-->>DBR: analysis_report → Unity Catalog
+        AI-->>DBR: SOAP/Judge/Correction 결과 → Unity Catalog
     end
 
     rect rgb(236, 253, 245)
         Note over ER,DR: Phase 5: 진료 지원
         EMS->>ER: 환자 이관 (View 전환)
-        ER->>DBR: SQL 조회 (CORS Proxy)
-        DBR-->>ER: AI 분석 결과
-        ER->>AI: SOAP 노트 요청
-        AI-->>ER: Subjective/Objective/Assessment/Plan
+        ER->>API: SOAP/Judge/요약 조회 요청
+        API->>DBR: SQL 조회
+        DBR-->>API: AI 결과 테이블 응답
+        API-->>ER: 통합 응답
         ER->>DR: 통합 진료 가이드 표시
     end
 ```
